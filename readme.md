@@ -53,15 +53,27 @@ belong in ignored `docker-compose.override.yml`.
 1. Compare `.local\hosts.txt` with `C:\Windows\System32\drivers\etc\hosts`.
    Add only missing loopback entries with administrator access. Preserve
    unrelated names. The generated list covers the canonical application domains.
-2. Setup creates a self-signed, one-year server certificate for these hosts and
-   their localhost aliases. For browser trust, review the locally generated
-   `phpdocker\nginx\certs\sites.crt` and import that public certificate into
-   the current user's Trusted Root Certification Authorities on this PC.
-   Some browsers have their own certificate store. Keep `sites.key` private.
-   Setup never changes Windows hosts or trust.
-3. For changed hostnames or expiry, run `.\certificates.ps1 -renew`, review the
-   updated list, replace trust for this local certificate and verify again.
-   Reload Nginx if it already mounts this folder.
+2. Setup generates a local root authority and a one-year Nginx certificate
+   covering the configured hosts and their `.localhost` aliases. The root
+   signing key is discarded after issuance. Keep `phpdocker\nginx\certs\sites.key`
+   private. Generate each machine's own files and keep them out of Git.
+3. For a legacy installation without `.local\sites-root.crt`, changed site
+   names or expiry within 14 days, record the old trusted thumbprint and run
+   `.\certificates.ps1 -renew`. Each renewal replaces the root and server pair.
+   Review the new hosts list. Run `.\verify.ps1 -sites_only` to check the
+   local chain, key, names and isolated routing before changing trust.
+4. Compare the thumbprint of `.local\sites-root.crt` with the one printed at
+   issuance. Import only this public root into the current Windows user's
+   Trusted Root Certification Authorities (`Cert:\CurrentUser\Root`). Never
+   import the Nginx server certificate `sites.crt` as a root. Setup leaves
+   Windows hosts and trust unchanged.
+5. For a running stack, use `docker inspect php8-webserver` to confirm the
+   active mounts point here. Run `docker exec php8-webserver nginx -t` and
+   only on success run `docker exec php8-webserver nginx -s reload`. Otherwise
+   follow the startup steps below. Verify the served certificate and hostname
+   with Windows trust enabled, then open the HTTPS site in the browser.
+   Restart the browser if it has cached the old trust state. Remove only
+   the superseded trusted entry identified by its exact recorded thumbprint.
 
 ## Start and synchronize
 
