@@ -1,0 +1,12 @@
+server {
+	listen 80;
+	listen 443 ssl;
+	server_name gatemainapi.st.hu;
+	root /var/www/vortexinformatics/gatemainapi;
+	client_max_body_size 100M;
+	include snippets/php.conf;
+
+	location / {
+		try_files $uri /index.php?$query_string;
+	}
+}

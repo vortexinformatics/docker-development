@@ -1,0 +1,100 @@
+name: php8
+
+x-php-volumes: &php-volumes
+  - ../server/www:/var/www
+  - ./phpdocker/php-fpm/php-ini-overrides.ini:/usr/local/etc/php/conf.d/php-ini-overrides.ini:ro
+
+services:
+  memcached:
+    image: memcached:alpine@sha256:65c80b311a9601ef5ca8af3814e5cd06a9c4277ea139d80bd53da6b4d39eb46e
+    container_name: php8-memcached
+
+  mongo:
+    image: mongo@sha256:7abfba0d07c9330373f8173981ea4d09cd8a82cdf0e86ccaf7008848d1d24f62
+    container_name: php8-mongo
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+
+  mysql:
+    image: mariadb:10.11@sha256:7db29378d4fdab73f8123bbc2b48905c90d1a4b00cf848b028f1e81e623257f2
+    container_name: php8-mysql
+    stop_grace_period: 120s
+    working_dir: /sql
+    volumes:
+      - mariadb_data_linux:/var/lib/mysql
+      - ../server/sql:/sql
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Run setup.ps1 or configure .env}
+      MARIADB_ROOT_HOST: "%"
+    ports:
+      - "127.0.0.1:3307:3306"
+    command:
+      - mariadbd
+      - --lower-case-table-names=1
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-allowed-packet=64M
+      - --innodb-buffer-pool-size=2G
+
+  webserver:
+    image: nginx:alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    container_name: php8-webserver
+    depends_on:
+      - php-fpm
+    working_dir: /var/www
+    volumes:
+      - ../server/www:/var/www
+      - ./phpdocker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./phpdocker/nginx/sites:/etc/nginx/conf.d:ro
+      - ./phpdocker/nginx/certs:/etc/nginx/certs:ro
+      - ./phpdocker/nginx/snippets:/etc/nginx/snippets:ro
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+
+  php-fpm:
+    image: php8-php-fpm
+    pull_policy: never
+    build: phpdocker/php-fpm
+    container_name: php8-fpm
+    working_dir: /var/www
+    volumes: *php-volumes
+
+  gatemain-staticdata-cron:
+    profiles: [staticdata]
+    image: php8-php-fpm
+    pull_policy: never
+    container_name: php8-gatemain-staticdata-cron
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - php-fpm
+    working_dir: /var/www/vortexinformatics/hub2
+    volumes: *php-volumes
+    tmpfs:
+      - /etc/cron.d:mode=0755
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        printf '%s\n' \
+          'PATH=/usr/local/bin:/usr/bin:/bin' \
+          'VORTEX_APP_DATABASE=gatemain' \
+          '* * * * * /usr/bin/flock -n /tmp/gatemain-staticdata-cron.lock /usr/local/bin/php /var/www/vortexinformatics/hub2/crons/staticdata_jobs.cron.php 1 --run >> /var/www/log/gatemain-staticdata-cron.log 2>&1' \
+          | /usr/bin/crontab -u www-data -
+        exec /usr/sbin/cron -f
+
+volumes:
+  mariadb_data_linux:
+    external: true
+    name: php8_mariadb_data
+  mongo_data:
+    external: true
+    name: ${MONGO_DATA_VOLUME:?Run setup.ps1}
+  mongo_config:
+    external: true
+    name: ${MONGO_CONFIG_VOLUME:?Run setup.ps1}

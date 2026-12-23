@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local Virtual Hosts"
+  short_description: "Manage and verify local Nginx sites on Docker Desktop"
+  default_prompt: "Use $local-vhost to configure and verify a local application hostname."

@@ -1,0 +1,25 @@
+# Secrets and generated machine state
+.env*
+!.env.example
+.local/
+**/certs/
+*.key
+*.crt
+*.pem
+*.pfx
+*.p12
+*.exe
+*.dll
+*.pdb
+offline-test/client/
+docker-compose.override.*
+compose.override.*
+*.bak
+*.log
+*.sql
+*.sql.*
+**/backups/
+**/ssl-backups/
+nginx-recovery-*/
+.vscode/
+.idea/
