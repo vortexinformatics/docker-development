@@ -7,7 +7,7 @@ Keep application checkouts and database contents separate from this Git reposito
 | Local host | Directory under `..\server\www` |
 | --- | --- |
 | `gatemain.st.hu`, `dreamurlaub.st.hu`, `gtabeds.st.hu` | `vortexinformatics\web` |
-| `nocode.st.hu`, `channelgatex.st.hu` | `vortexinformatics\web` |
+| `nocode.st.hu`, `channelgatex.st.hu`, `globalgate24.st.hu` | `vortexinformatics\web` |
 | `gatemainapi.st.hu` | `vortexinformatics\gatemainapi` |
 | `sql.st.hu` | `phpmyadmin` |
 
